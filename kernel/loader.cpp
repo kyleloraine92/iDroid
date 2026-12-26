@@ -1232,8 +1232,12 @@ void map_shared_cache(const char* guest_dir) {
   if (g_cache_metal) {
     // An iPad's QuartzCore is the phone's, at the phone's addresses (restore_metal_compositor
     // looks before it writes). macOS has no CPU-only QuartzCore patches to undo.
-    if (identity::ios()) restore_metal_compositor();
-    else if (!identity::mac())
+    if (identity::ios()) {
+      restore_metal_compositor();
+      // 24B156 restores QuartzCore from the words above. A later phone cache keeps the
+      // originals beside the cache (idroid-restore), as a watch's does.
+      apply_cache_words(host, gpu::kept_from("backboardd") ? "idroid-restore-apps" : "idroid-restore");
+    } else if (!identity::mac())
       apply_cache_words(host, gpu::kept_from("backboardd") ? "idroid-restore-apps" : "idroid-restore");
   }
   // Even GPU-backed extensions send their snapshots to the CPU window server.

@@ -44,7 +44,7 @@ final class GuestClipboard {
                 a.getString(R.string.share_install)};
         Dialogs.builder(a).setTitle(R.string.clip_title)
                 .setItems(items, (dialog, i) -> {
-                    if (i == 2) Installer.manageHelper(a, Device.PHONE);
+                    if (i == 2) Installer.manageHelper(a, Device.current(a).phone() ? Device.current(a) : Device.PHONE);
                     else copy(a, i == 0);
                 }).show();
     }
@@ -86,11 +86,11 @@ final class GuestClipboard {
         if (busy) return;
         busy = true;
         if (toGuest) {
-            transfer(a, true, Device.PHONE);
+            transfer(a, true, Device.current(a).phone() ? Device.current(a) : Device.PHONE);
             return;
         }
         // 设置快捷方式使用独立任务。先展示客体，让用户确认 iOS 粘贴提示。
-        whenFocused(panel -> transfer(panel, false, Device.PHONE));
+        whenFocused(panel -> transfer(panel, false, Device.current(panel).phone() ? Device.current(panel) : Device.PHONE));
         if (a instanceof MainActivity) {
             if (a.hasWindowFocus()) onPanelFocus((MainActivity) a);
         } else {
@@ -169,7 +169,7 @@ final class GuestClipboard {
 
     private static int launch(Activity a, String text, byte[] reply) throws IOException, ErrnoException {
         if (text.getBytes(StandardCharsets.UTF_8).length > LIMIT - HEADER) return -1;
-        File home = Device.PHONE.home(a);
+        File home = Device.current(a).home(a);
         File inbox = new InstallJobs(home).inbox;
         File selected = new File(inbox, ".clipboard-client");
         java.nio.file.Files.deleteIfExists(selected.toPath());

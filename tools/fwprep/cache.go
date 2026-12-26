@@ -913,6 +913,19 @@ var watchCodePatches = []codePatch{
 	{addr: 0x1C3C03CFC, expect: []uint32{0xD503237F}, words: []uint32{0xD65F03C0}},
 }
 
+// iPhone 14 iOS 27.4 beta 1 v2 (24D5036l). UUID from dyld_shared_cache_arm64e at 0x58
+// after extracting the OS cryptex 141-15594-021.dmg.aea. Addresses are the cache's own
+// symbols: CA::WindowServer::AccelServer::renderer, Server::sw_renderer, CAMetalContextCreate.
+const phone274CacheUUID = "5eac0cf30ded31a69bd3737b4f87f2db"
+
+var phone274CodePatches = []codePatch{
+	// Window server: AccelServer::renderer() jumps to Server::sw_renderer() when no Metal
+	// device exists. ikernel puts the original words back from idroid-restore when a GPU runs.
+	{addr: 0x184345E74, expect: []uint32{0xD503237F}, words: []uint32{branch(0x184345E74, 0x1846B6780)}},
+	// CAMetalContextCreate() waits for IOAcceleratorES: return NULL at once without a GPU.
+	{addr: 0x184702AA4, expect: []uint32{0xD503237F, 0xA9BE4FF4}, words: []uint32{0xD2800000, 0xD65F03C0}},
+}
+
 // macOS 27.2.1 (26B131, MacBookAir10,1).
 const macCacheUUID = "c208f2eb29b03d9eba5645fd90e37b16"
 const macNativeGlyphAddr = 0x18F2F57EC
@@ -947,6 +960,7 @@ var patchesByCache = map[string][]codePatch{
 	"547d8c2fd4093c43925b559e06c4c148": nil, // HomeAccessory17,1 24V669
 	"ea61f97a47773ae1b13f1679d66c1aba": nil, // AppleTV14,1 24K312
 	"5d2c3c24243038ad87c8de1e45cab89c": watchCodePatches,
+	phone274CacheUUID:                  phone274CodePatches,
 	macCacheUUID:                       macCodePatches,
 }
 
@@ -954,6 +968,7 @@ var patchesByCache = map[string][]codePatch{
 // present (via idroid-restore / idroid-restore-apps).
 var restoreForGPUByCache = map[string]bool{
 	"5d2c3c24243038ad87c8de1e45cab89c": true,
+	phone274CacheUUID:                  true,
 }
 
 // selectCodePatches chooses the patches for the cache in dir, for the calls that follow.

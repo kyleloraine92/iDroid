@@ -64,7 +64,7 @@ final class GuestAirDrop {
     static synchronized void start(Context c) {
         if (instance == null) {
             Context app = c.getApplicationContext();
-            instance = new GuestAirDrop(app, new File(Device.PHONE.home(app),
+            instance = new GuestAirDrop(app, new File(Device.current(app).home(app),
                     "root/private/var/mobile/Library/Caches/dev.idroid.airdrop"));
             instance.handler.post(() -> FirmwareInstall.deleteTree(instance.dir));  // what an earlier run left
         }
