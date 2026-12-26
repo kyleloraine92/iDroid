@@ -11,10 +11,10 @@ import java.nio.file.Files;
 
 /**
  * Each device has its own firmware. tools/fwprep/install.go lists the downloadable ones.
- * The iPhone uses files/ itself. Apple Watch, iPad, Mac, Apple TV and HomeView use
- * files/watch/, files/pad/, files/mac/, files/tv/ and files/homeview/. The welcome screen or
- * Settings selects one device at a time and records its model in files/device, absent for the
- * phone.
+ * The iPhone on iOS 27.2.1 uses files/ itself. iOS 27.4 beta uses files/phone274/. Apple Watch,
+ * iPad, Mac, Apple TV and HomeView use files/watch/, files/pad/, files/mac/, files/tv/ and
+ * files/homeview/. The welcome screen or Settings selects one at a time and records its choice
+ * in files/device, absent for the 27.2.1 phone.
  */
 enum Device {
     PHONE("iPhone14,7", "iPhone 14", "iPhone", "iOS", "27.2.1", "24B156", null,
@@ -30,6 +30,24 @@ enum Device {
             // The App cryptex (141-08824-252.dmg) inflates to 16777216 bytes.
             new long[] {51588L, 8965061L, 2415919104L, 8388608000L},
             new long[] {14_487_942_246L, 6_388_701_698L, 10_000_000L, 10_000_000L, 300_000_000L},
+            50_000_000_000L, 1170f / 2532f, 1170),
+    /**
+     * iPhone 14, iOS 27.4 beta 1 v2 (24D5036l). Same hardware as PHONE; its own firmware,
+     * installed under files/phone274/ so it can sit beside 27.2.1.
+     */
+    PHONE_274("iPhone14,7", "iPhone 14", "iPhone", "iOS", "27.4 beta 1", "24D5036l", "phone274",
+            "https://updates.cdn-apple.com/2026WinterSeed/2aaffa3f-3d29-4d57-9be8-b958af3dbc55/"
+                    + "iPhone14,7_27.4_24D5036l_Restore.ipsw",
+            11629958925L,
+            new String[] {
+                    "Firmware/all_flash/DeviceTree.d27ap.im4p",
+                    "141-15958-023.dmg",
+                    "141-15594-021.dmg.aea",
+                    "141-16748-021.dmg.aea"
+            },
+            // ZIP compressed sizes: tree 51594, App cryptex 9120976; AEA images stored.
+            new long[] {51594L, 9120976L, 2483027968L, 8522825728L},
+            new long[] {14_719_749_322L, 6_566_165_634L, 10_000_000L, 10_000_000L, 300_000_000L},
             50_000_000_000L, 1170f / 2532f, 1170),
     /** Apple Watch Series 9, 41 mm. Its firmware has no OS cryptex: the shared cache is on the System volume. */
     WATCH("Watch7,1", "Apple Watch Series 9", "Apple Watch", "watchOS", "27.2", "24S118", "watch",
@@ -152,7 +170,17 @@ enum Device {
      * of the App Store's kind, and room for iDroid's own daemons, which are built for it.
      */
     boolean ios() {
-        return this == PHONE || this == PAD;
+        return phone() || this == PAD;
+    }
+
+    /** Whether this is an iPhone guest (iOS 27.2.1 or the 27.4 beta). */
+    boolean phone() {
+        return this == PHONE || this == PHONE_274;
+    }
+
+    /** What files/device records, and what fwprep's -device takes for this firmware. */
+    String choiceId() {
+        return this == PHONE_274 ? "iPhone14,7@24D5036l" : model;
     }
 
     /** Whether the device runs tvOS, as an Apple TV and a HomeView do. */
@@ -200,7 +228,7 @@ enum Device {
      * from the nearest to it to the furthest.
      */
     static Device[] listed() {
-        return new Device[] {PHONE, PAD, MAC, WATCH, TV, HOMEVIEW};
+        return new Device[] {PHONE, PHONE_274, PAD, MAC, WATCH, TV, HOMEVIEW};
     }
 
     /** Whether this device's firmware is installed (Kernel.hasFirmware, for any device; makes no directory). */
@@ -405,7 +433,7 @@ enum Device {
      * and it instead (styles kept), and an OTA update where that is what its firmware is.
      */
     CharSequence words(CharSequence text) {
-        if (this == PHONE || text == null) return text;
+        if (phone() || text == null) return text;
         android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder(text);
         String[][] swaps = {{PHONE.name, name}, {PHONE.kind, kind}, {PHONE.system, system}, {"IPSW", ota() ? "OTA" : "IPSW"}};
         for (String[] swap : swaps)
@@ -433,7 +461,7 @@ enum Device {
         Device d = PHONE;
         try {
             String name = new String(Files.readAllBytes(choice(c).toPath()), StandardCharsets.UTF_8).trim();
-            for (Device x : values()) if (x.model.equals(name)) d = x;
+            for (Device x : values()) if (x.choiceId().equals(name) || x.model.equals(name) && x != PHONE_274) d = x;
         } catch (IOException e) {
             // no choice made: the phone
         }
@@ -444,7 +472,7 @@ enum Device {
     static void select(Context c, Device d) {
         try {
             if (d == PHONE) Files.deleteIfExists(choice(c).toPath());
-            else Files.write(choice(c).toPath(), d.model.getBytes(StandardCharsets.UTF_8));
+            else Files.write(choice(c).toPath(), d.choiceId().getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {
             android.util.Log.w("iDroid", "cannot keep the choice of device", e);
             return;

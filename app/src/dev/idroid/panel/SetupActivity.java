@@ -417,14 +417,14 @@ public final class SetupActivity extends Activity {
     /** Whether memory is at what the guide recommends: 8 GB (6 GB is supported on the iPhone). */
     private boolean memoryOk() {
         int sold = soldMemory();
-        return sold >= 8 || (sold == 6 && Device.current(this) == Device.PHONE);
+        return sold >= 8 || (sold == 6 && Device.current(this).phone());
     }
 
     /** The device step's memory line. */
     private String memoryText() {
         int sold = soldMemory();
         String size = sold + " GB";
-        boolean phone = Device.current(this) == Device.PHONE;
+        boolean phone = Device.current(this).phone();
         if (sold >= 8) return size;
         if (phone && sold == 6) return getString(R.string.device_memory_supported, size);
         return getString(phone && sold == 4 ? R.string.device_memory_experimental : R.string.device_memory_low, size);
@@ -568,7 +568,7 @@ public final class SetupActivity extends Activity {
         if (!Gpu.supportsHost()) {
             if (allowed) {
                 item(R.string.gpu_title, getString(R.string.gpu_old_android), AMBER);
-                if (Device.current(this) == Device.PHONE) text(body, getString(R.string.gpu_camera_unavailable), 14, GREY);
+                if (Device.current(this).phone()) text(body, getString(R.string.gpu_camera_unavailable), 14, GREY);
             } else {
                 item(R.string.gpu_title, getString(R.string.gpu_required_android), RED);
                 sayWhatChanged();
@@ -605,7 +605,7 @@ public final class SetupActivity extends Activity {
         if (unsupported) sayWhatChanged();
         if (gpu == Gpu.Probe.NO_HOST || gpu == Gpu.Probe.REFUSED || gpu == Gpu.Probe.FAILED) {
             if (unsupported) text(body, getString(R.string.gpu_required_report), 14, GREY);
-            else if (allowed && Device.current(this) == Device.PHONE)
+            else if (allowed && Device.current(this).phone())
                 text(body, getString(R.string.gpu_camera_unavailable), 14, GREY);
             String detail = Gpu.probeDetail(this, gpu);
             text(body, detail, 14, GREY);

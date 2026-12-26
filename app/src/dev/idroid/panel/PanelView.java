@@ -384,7 +384,7 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
         mac = device == Device.MAC;
         // The iPad takes an Apple Pencil; the iPhone and the Mac take none, so a mouse.
         pen = new PenState(device == Device.PAD ? PenState.Target.PENCIL
-                : device == Device.PHONE || mac ? PenState.Target.MOUSE : PenState.Target.NONE);
+                : device.phone() || mac ? PenState.Target.MOUSE : PenState.Target.NONE);
         penMouse = pen.mouse();
         pencil = pen.pencil();
         int slop = ViewConfiguration.get(context).getScaledTouchSlop();
@@ -392,7 +392,7 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
                 ? new TvRemote(slop, TvRemote.SURFACE_DP * getResources().getDisplayMetrics().density) : null;
         menuBar = mac ? new MacMenuBar(device.home(context), slop, this::sendDirect) : null;
         touchMouse = mac ? new MacTouchMouse(slop, this::sendContacts) : null;
-        phoneDisplayPrefs = device == Device.PHONE
+        phoneDisplayPrefs = device.phone()
                 ? context.getSharedPreferences(PhoneDisplay.PREFS, Context.MODE_PRIVATE) : null;
         macTouchPrefs = mac ? context.getSharedPreferences("panel", Context.MODE_PRIVATE) : null;
         padZoomPrefs = device == Device.PAD ? context.getSharedPreferences("panel", Context.MODE_PRIVATE) : null;
